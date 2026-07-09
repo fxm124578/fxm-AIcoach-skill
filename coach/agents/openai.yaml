@@ -1,0 +1,3 @@
+display_name: Coach
+short_description: AI 协作复盘教练，按 session 中用户主要语言分析需求表达、反馈质量、盲点和可沉淀规则。
+default_prompt: 使用 coach 复盘本项目的人类与 AI 协作过程，先发现相关 session，再基于证据生成复盘报告，并按被复盘 session 中用户主要使用的语言输出。
