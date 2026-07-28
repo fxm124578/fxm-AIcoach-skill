@@ -111,6 +111,16 @@ $coach    # Codex users
 
 ---
 
+## 🗂️ Large-project reviews
+
+Coach does not load every session into one context window. It orders real user messages from confirmed sessions across Codex, Claude Code, and OpenCode into a global timeline, then summarizes development phases and compares the original plan with later feedback. It reads an AI reply only at planning, rework, and acceptance checkpoints.
+
+- Timeline artifacts retain timestamps, short previews, and source pointers—not full conversation text.
+- Code diffs, tool calls, and full AI transcripts are excluded by default: this is a collaboration review, not a code audit.
+- If no project plan is supplied, the earliest explicit planning user message becomes the baseline and the report states that limitation.
+
+---
+
 ## 📦 Installation
 
 Drop the `coach/` directory into your Skills folder:
@@ -158,7 +168,7 @@ Reports follow the language you used in your session. Chinese 🇨🇳 and Engli
 ## 🗺️ Roadmap
 
 - [ ] More AI coding platforms (Gemini CLI, Copilot CLI)
-- [ ] Cross-session timeline analysis
+- [x] Cross-session timeline analysis (Codex, Claude Code, OpenCode)
 - [ ] Team collaboration pattern analysis
 - [ ] One-click AGENTS.md / CLAUDE.md rule export
 - [ ] Web Dashboard for retrospective trends over time

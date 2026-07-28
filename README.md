@@ -111,6 +111,16 @@ $coach    # Codex 用户
 
 ---
 
+## 🗂️ 大项目怎么复盘
+
+多个 session 不会被一次性塞进上下文。Coach 先把三平台中已确认 session 的**真实用户发言**按精确时间排成全局时间线，再分批归纳开发阶段、对照最初计划与后续反馈；只有在计划、返工和验收节点才补读对应 AI 回复。
+
+- 时间线只保存短预览、时间和原文定位；完整会话正文不写入 `.coach/`。
+- 默认不读代码 diff、工具调用或 AI 全文，复盘聚焦协作而非代码审计。
+- 没有项目计划文档时，Coach 会以最早的明确规划用户发言作为基线，并说明证据限制。
+
+---
+
 ## 📦 安装
 
 将 `coach/` 目录放入你的 Skills 目录中：
@@ -152,7 +162,7 @@ Coach 输出一份结构化复盘报告，包含：
 ## 🗺️ Roadmap
 
 - [ ] 支持更多 AI 编码平台（Gemini CLI、Copilot CLI）
-- [ ] 跨 session 时间线分析
+- [x] 跨 session 时间线分析（Codex、Claude Code、OpenCode）
 - [ ] 团队协作模式分析
 - [ ] 一键导出 AGENTS.md / CLAUDE.md 规则片段
 - [ ] Web Dashboard 查看历史复盘趋势
