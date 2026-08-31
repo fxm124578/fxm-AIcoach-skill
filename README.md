@@ -1,14 +1,14 @@
 # 🧠 fxm-AIcoach-skill
 
-> **AI 已经卷到 4.5 了，你的协作水平还停留在 1.0 吗？**
+> **AI has evolved to v4.5. Has your collaboration skill leveled up past 1.0?**
 
-> 🔄 **当前稳定版：v2.0.0** —— 现在能把 Codex、Claude Code 和 OpenCode 的已确认会话按真实时间串起来复盘。[查看每次升级带来了什么 →](https://github.com/fxm124578/fxm-AIcoach-skill/releases)
+> 🔄 **Current stable release: v2.0.0** — Coach can now review confirmed Codex, Claude Code, and OpenCode sessions on one real-world timeline. [See what changed in each release →](https://github.com/fxm124578/fxm-AIcoach-skill/releases)
 
 <div align="center">
 
-🕵️ **让 AI 也当一回你的教练** | 🔥 **把每一次返工，变成下一次更聪明的协作规则**
+🕵️ **Let AI be YOUR coach for once** | 🔥 **Turn every round of AI rework into a smarter collaboration rule for the next project**
 
-### 🌐 [English](./README.en.md) | 🇨🇳 中文
+### 🇨🇳 [中文](./README.zh-CN.md) | 🌐 English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Platform](https://img.shields.io/badge/Platform-Codex%20|%20Claude%20Code%20|%20OpenCode-blue)]()
@@ -18,94 +18,94 @@
 
 ---
 
-## 🤔 你有没有想过……
+## 🤔 Have You Ever Wondered…
 
-每次项目做完，你都在复盘 AI 的问题：
+After every project, you review the AI's performance:
 
-> "Claude 怎么又理解错了？"
-> "Codex 为什么老是跑偏？"
-> "这 AI 是不是不够聪明？"
+> "Why did Claude misunderstand again?"
+> "Why does Codex keep going off track?"
+> "Is this AI just not smart enough?"
 
-**但你有没有想过——**
+**But have you ever stopped to ask—**
 
-> 也许不是 AI 的问题。
-> 也许是你没讲清楚需求。
-> 也许你的反馈让 AI 更困惑了。
-> 也许中途冒出的"小想法"才是返工的元凶。
+> Maybe it's not the AI.
+> Maybe you never made the requirements clear.
+> Maybe your feedback confused the AI more than it helped.
+> Maybe those "quick little ideas" you threw in mid-build were the real culprit.
 
-🪞 **每个人都在找 AI 的问题。但作为 AI 的同事，你是不是也该让 AI 找找你的问题？**
+🪞 **Everyone's out here debugging AI. But as AI's colleague — shouldn't you let AI debug YOU for once?**
 
 ---
 
-## 🎯 Coach 是什么
+## 🎯 What Is Coach
 
-**AI Collaboration Coach** 不是帮你写代码的工具，而是一面 **照妖镜** 🪞。
+**AI Collaboration Coach** is not a code-writing tool. It's a **mirror** 🪞.
 
-它在你跑完一个项目后，翻遍你和 AI 的聊天记录，用 **14 个维度** 把你的协作方式拆开来看：
+After you finish a project, it digs through your entire chat history with the AI and audits your collaboration across **14 dimensions**:
 
-| 🔍 检查维度 | 💬 它会问什么 |
+| 🔍 Dimension | 💬 What It Asks |
 |---|---|
-| 🗣️ 需求质量 | 你真的讲清楚了吗？还是一开始就在猜？ |
-| 💬 反馈质量 | 你说"不对再改改"的时候，AI 内心是崩溃的 |
-| 🌊 需求漂移 | 那个"顺便加一下"的需求，才是真正的 token 杀手 |
-| 🐛 AI 错误根因 | 真的怪 AI 吗？还是你的表达、工具配置、流程设计出了岔子？ |
-| 🧠 思维盲点 | 产品、用户、边界、异常……你漏掉了什么？ |
-| 💸 Prompt 成本 | 每一轮无效对话，都在烧你的配额 |
-| 📚 知识库缺口 | AI 不知道该知道的，你忘了告诉它的 |
-| 🏆 协作评分 | 给你和 AI 的配合打个分，附证据的那种 |
+| 🗣️ Requirement Clarity | Did you actually explain what you wanted? Or did you make the AI guess? |
+| 💬 Feedback Quality | When you said "nah, fix it," the AI was dying inside |
+| 🌊 Scope Drift | That "oh btw can you also—" is the real token killer |
+| 🐛 AI Failure Root Cause | Really the AI's fault? Or your expression / tool config / workflow setup? |
+| 🧠 Blind Spots | Product, users, edge cases, errors… what did you miss? |
+| 💸 Prompt Cost | Every useless back-and-forth is burning your quota |
+| 📚 Knowledge Gaps | The stuff AI should have known — because you forgot to tell it |
+| 🏆 Collaboration Score | A grade for your teamwork with AI. With receipts. |
 
-最后它给你输出一份 **证据化报告** ——不是凭感觉下结论，每条发现后面都标着强🟢/中🟡/弱🔴三档证据等级。
-
----
-
-## 👤 谁是受众
-
-适合所有 **初阶 Vibe Coding 选手** 🏄 ——
-
-- 🚀 你刚刚用 AI Coding 工具跑通了第一个项目
-- 🤯 过程有点绕、返工有点多、但不知道问题出在哪
-- 💡 你想提升"指挥 AI 的能力"，而不只是换更强的模型
-- 📈 你希望下一个项目更快、更省 token、更少返工
-- 🧬 **你觉得 AI 进步够快了，碳基人类得跟上**
-
-> 🧬 **硅基进化按周算，碳基进化用年量。Coach 帮你缩短这个差距。**
+It delivers an **evidence-based report** — no feelings, no hunches. Every finding comes with an evidence grade: Strong 🟢 / Medium 🟡 / Weak 🔴.
 
 ---
 
-## ✨ 核心卖点
+## 👤 Who This Is For
+
+Built for **beginner Vibe Coders** 🏄 —
+
+- 🚀 You just shipped your first project with an AI coding tool
+- 🤯 The process felt messy, there was a lot of rework, and you're not sure why
+- 💡 You want to get better at *directing* AI, not just switching to a stronger model
+- 📈 You want your next project to be faster, cheaper on tokens, and less of a grind
+- 🧬 **You feel like AI is evolving way too fast, and us carbon-based humans need to keep up**
+
+> 🧬 **Silicon evolves in weeks. Carbon evolves in years. Coach narrows the gap.**
+
+---
+
+## ✨ Before & After
 
 <div align="center">
 
-| 🐢 没有 Coach | 🚀 有了 Coach |
+| 🐢 Without Coach | 🚀 With Coach |
 |---|---|
-| "AI 好笨，又做错了" | "哦，原来我一开始就没说清楚" |
-| 每个项目都有 3-5 轮无效返工 | 下次开局提示词直接复用，零返工起步 |
-| 说不清哪里不对劲 | 14 维度证据化报告，问题看得见 |
-| 经验烂在聊天记录里 | 沉淀成 AGENTS.md / CLAUDE.md / Skills |
-| Token 哗哗地烧 | **更香、更快、更省 token** 🔥 |
+| "AI is so dumb, it messed up again" | "Oh. I never actually said what I wanted." |
+| 3-5 rounds of wasted rework every project | Reusable starter prompts. Zero rework from the jump. |
+| Can't pinpoint what's going wrong | 14-dimension evidence report. Problems made visible. |
+| Lessons rot in chat history | Solidified into AGENTS.md / CLAUDE.md / Skills |
+| Tokens going up in flames | **Tastier, faster, fewer tokens** 🔥 |
 
 </div>
 
 ---
 
-## 🎬 三步上车
+## 🎬 Three Steps. That's It.
 
 ```bash
-# 1️⃣ 跑完一个项目（别复盘，先跑完）
-"帮我做一个待办事项 App……"
+# 1️⃣ Finish a project (don't review yet — just ship)
+"Build me a todo app…"
 
-# 2️⃣ 让 Coach 帮你复盘
-$coach    # Codex 用户
-/coach    # Claude Code / OpenCode 用户
+# 2️⃣ Let Coach do the retro
+$coach    # Codex users
+/coach    # Claude Code / OpenCode users
 
-# 3️⃣ 读报告、提能力、下一个项目起飞 🛫
+# 3️⃣ Read the report, level up, crush the next project 🛫
 ```
 
 ---
 
-## 🧰 支持的平台
+## 🧰 Supported Platforms
 
-| 平台 | 触发方式 | 适配器 |
+| Platform | Trigger | Adapter |
 |---|---|---|
 | 🟢 **Codex** | `$coach` | `scripts/platforms/codex/` |
 | 🟣 **Claude Code** | `/coach` | `scripts/platforms/claude-code/` |
@@ -113,31 +113,31 @@ $coach    # Codex 用户
 
 ---
 
-## 🗂️ 大项目怎么复盘
+## 🗂️ Large-project reviews
 
-多个 session 不会被一次性塞进上下文。Coach 先把三平台中已确认 session 的**真实用户发言**按精确时间排成全局时间线，再分批归纳开发阶段、对照最初计划与后续反馈；只有在计划、返工和验收节点才补读对应 AI 回复。
+Coach does not load every session into one context window. It orders real user messages from confirmed sessions across Codex, Claude Code, and OpenCode into a global timeline, then summarizes development phases and compares the original plan with later feedback. It reads an AI reply only at planning, rework, and acceptance checkpoints.
 
-- 时间线只保存短预览、时间和原文定位；完整会话正文不写入 `.coach/`。
-- 默认不读代码 diff、工具调用或 AI 全文，复盘聚焦协作而非代码审计。
-- 没有项目计划文档时，Coach 会以最早的明确规划用户发言作为基线，并说明证据限制。
-
----
-
-## 🆕 v2.0.0 有什么不一样
-
-以前，复盘更像逐个翻聊天记录；现在，Coach 会先把确认属于同一项目的多平台会话排成一条时间线，再看需求怎么变化、返工从哪里开始。
-
-- 🧭 **跨平台串联**：Codex、Claude Code、OpenCode 的已确认 session 可以一起复盘。
-- 🔒 **少拿一点，判断更准一点**：默认只保存时间、短预览和原文定位；完整内容仍由你决定是否读取。
-- 🧱 **大项目不再一口吞**：先按阶段整理，再在计划、变更、验收节点补充关键证据。
-
-每一批更新的完整说明都在 [Releases](https://github.com/fxm124578/fxm-AIcoach-skill/releases)；发布后再合并回 `main`，所以你也能顺着 Git 历史看到每次能力是怎么来的。
+- Timeline artifacts retain timestamps, short previews, and source pointers—not full conversation text.
+- Code diffs, tool calls, and full AI transcripts are excluded by default: this is a collaboration review, not a code audit.
+- If no project plan is supplied, the earliest explicit planning user message becomes the baseline and the report states that limitation.
 
 ---
 
-## 📦 安装
+## 🆕 What changed in v2.0.0
 
-将 `coach/` 目录放入你的 Skills 目录中：
+Reviews used to feel like opening chats one by one. Now Coach first places confirmed sessions from the same project on one timeline, then follows how requirements changed and where rework began.
+
+- 🧭 **Cross-platform timeline**: review confirmed Codex, Claude Code, and OpenCode sessions together.
+- 🔒 **Less collected, better judgment**: timestamps, short previews, and source pointers are stored by default; you still decide whether to read full content.
+- 🧱 **Large projects in stages**: Coach summarizes phases first, then reads supporting evidence at planning, change, and acceptance checkpoints.
+
+Every batch has its full notes in [Releases](https://github.com/fxm124578/fxm-AIcoach-skill/releases). Each release branch is merged back into `main` afterward, so the Git history shows exactly how each capability arrived.
+
+---
+
+## 📦 Installation
+
+Drop the `coach/` directory into your Skills folder:
 
 **Codex**
 ```bash
@@ -147,51 +147,57 @@ cp -r coach ~/.codex/skills/coach
 **Claude Code / OpenCode**
 ```bash
 cp -r coach ~/.claude/skills/coach/
-# 或
+# or
 cp -r coach ~/.opencode/skills/coach/
 ```
 
-然后在项目中触发即可。
+Then trigger it inside your project.
 
 ---
 
-## 📊 报告长什么样
+## 📊 What a Report Looks Like
 
-Coach 输出一份结构化复盘报告，包含：
+Coach generates a structured retrospective:
 
 ```
-📋 Executive Summary       — 3 句话总结你的协作水平
-🔍 关键发现                — 每条附带证据等级和短引
-📊 协作评分                — 6 维度 + 评分锚点说明
-🧠 相似项目思考框架        — 金字塔结构，可转思维导图
-🛡️ AI 协作防护配置        — 可直接写入 CLAUDE.md / AGENTS.md
-🚀 可复用开局提示词        — 下次开新项目直接 copy-paste
-📋 候选协作规则            — 只推荐，不自动写入
-✅ 已检查未发现问题        — 透明，不硬编问题
-🔒 隐私提醒               — .coach/ 不建议提交 Git
+📋 Executive Summary       — Your collaboration level in 3 sentences
+🔍 Key Findings            — Each backed by evidence grade + short quotes
+📊 Collaboration Scores    — 6 dimensions with scoring anchors
+🧠 Thinking Framework      — Pyramid structure, ready for mind-mapping
+🛡️ Guardrail Configs       — Drop-in snippets for CLAUDE.md / AGENTS.md
+🚀 Reusable Starter Prompts — Copy-paste into your next project
+📋 Candidate Rules         — Suggested only, never auto-applied
+✅ Areas Checked, No Issues — Transparency. No forced findings.
+🔒 Privacy Reminder        — .coach/ probably shouldn't be in Git
 ```
+
+---
+
+## 🌍 Bilingual by Default
+
+Reports follow the language you used in your session. Chinese 🇨🇳 and English 🇺🇸 both supported natively.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] 支持更多 AI 编码平台（Gemini CLI、Copilot CLI）
-- [x] 跨 session 时间线分析（Codex、Claude Code、OpenCode）
-- [ ] 团队协作模式分析
-- [ ] 一键导出 AGENTS.md / CLAUDE.md 规则片段
-- [ ] Web Dashboard 查看历史复盘趋势
+- [ ] More AI coding platforms (Gemini CLI, Copilot CLI)
+- [x] Cross-session timeline analysis (Codex, Claude Code, OpenCode)
+- [ ] Team collaboration pattern analysis
+- [ ] One-click AGENTS.md / CLAUDE.md rule export
+- [ ] Web Dashboard for retrospective trends over time
 
 ---
 
-## 🤝 贡献
+## 🤝 Contributing
 
-发现问题？有改进想法？欢迎提 Issue 和 PR！
+Found a bug? Have an idea? Issues and PRs welcome!
 
-1. Fork 本仓库
-2. 创建你的 feature 分支 (`git checkout -b feature/amazing-idea`)
-3. Commit 你的改动 (`git commit -m 'Add some amazing idea'`)
-4. Push 到分支 (`git push origin feature/amazing-idea`)
-5. 打开一个 Pull Request
+1. Fork this repo
+2. Create your feature branch (`git checkout -b feature/amazing-idea`)
+3. Commit your changes (`git commit -m 'Add some amazing idea'`)
+4. Push to the branch (`git push origin feature/amazing-idea`)
+5. Open a Pull Request
 
 ---
 
@@ -205,9 +211,9 @@ MIT © 2026 [浮小木fxm](https://github.com/fxm124578)
 
 <div align="center">
 
-### 🧬 硅基生命在进化，碳基人类别掉队。
+### 🧬 Silicon is evolving. Carbon-based humans — don't fall behind.
 
-**先跑项目，再复盘。下一个项目 —— 更香、更快、更省 token。** 🔥
+**Ship first. Retrospect next. Your next project will be tastier, faster, and cheaper on tokens.** 🔥
 
 Made with 🧠 by [浮小木fxm](https://github.com/fxm124578)
 
