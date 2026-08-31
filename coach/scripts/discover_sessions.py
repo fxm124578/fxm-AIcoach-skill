@@ -287,31 +287,109 @@ def discover_codex(project_root: Path, include_unknown: bool = True) -> list[Ses
     return entries
 
 
-def discover_claude_code(project_root: Path, include_unknown: bool = True) -> list[SessionEntry]:
-    base = Path(os.environ.get("LOCALAPPDATA", "")) / "claude-cli-nodejs" / "Cache"
-    if not base.exists():
-        return []
+def claude_code_jsonl_messages(path: Path, limit: int = CODEX_SCAN_LINE_LIMIT) -> list[str]:
+    """从 Claude Code session JSONL 中提取用户消息文本。"""
+    messages: list[str] = []
+    try:
+        with path.open("r", encoding="utf-8", errors="ignore") as handle:
+            for index, line in enumerate(handle):
+                if index >= limit:
+                    break
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if record.get("type") != "user":
+                    continue
+                msg = record.get("message", {})
+                if not isinstance(msg, dict):
+                    continue
+                content = msg.get("content", "")
+                if isinstance(content, str) and content:
+                    messages.append(content)
+    except OSError:
+        pass
+    return messages
 
+
+def discover_claude_code(project_root: Path, include_unknown: bool = True) -> list[SessionEntry]:
     entries: list[SessionEntry] = []
-    for path in base.iterdir():
-        if not path.is_dir():
-            continue
-        sample = str(path)
-        matched, reason = path_match(sample, project_root)
-        if matched or include_unknown:
-            entries.append(
-                SessionEntry(
-                    platform="claude-code",
-                    id=path.name,
-                    title=path.name,
-                    time=iso_mtime(path),
-                    matched_path=str(project_root.resolve()) if matched else "",
-                    match_reason=reason if matched else "缓存目录未命中项目路径，需用户确认。",
-                    preview_summary="Claude Code 第一版只做路径级发现；如需复盘，请导入或确认相关会话文本。",
-                    source_location=str(path),
-                    status="matched" if matched else "needs_confirmation",
+
+    # 来源 1：~/.claude/projects/ 下的 session JSONL 文件（主要数据源）
+    projects_dir = Path.home() / ".claude" / "projects"
+    if projects_dir.exists():
+        for proj_dir in projects_dir.iterdir():
+            if not proj_dir.is_dir():
+                continue
+            # 目录名是路径编码，检查是否匹配项目
+            dir_sample = proj_dir.name.replace("-", os.sep)
+            matched, reason = path_match(dir_sample, project_root)
+            if not matched:
+                # 也用原始目录名匹配
+                matched, reason = path_match(proj_dir.name, project_root)
+            if not matched and not include_unknown:
+                continue
+
+            # 扫描目录下的 JSONL session 文件
+            for jsonl_path in proj_dir.glob("*.jsonl"):
+                session_id = jsonl_path.stem
+                user_messages = claude_code_jsonl_messages(jsonl_path)
+                preview = summarize_user_messages(user_messages)
+
+                if matched:
+                    entries.append(
+                        SessionEntry(
+                            platform="claude-code",
+                            id=session_id,
+                            title=session_id[:12],
+                            time=iso_mtime(jsonl_path),
+                            matched_path=str(project_root.resolve()),
+                            match_reason=reason,
+                            preview_summary=preview,
+                            source_location=str(jsonl_path),
+                            status="matched",
+                        )
+                    )
+                elif include_unknown:
+                    entries.append(
+                        SessionEntry(
+                            platform="claude-code",
+                            id=session_id,
+                            title=session_id[:12],
+                            time=iso_mtime(jsonl_path),
+                            matched_path="",
+                            match_reason="项目目录未命中路径，需用户确认。",
+                            preview_summary=preview,
+                            source_location=str(jsonl_path),
+                            status="needs_confirmation",
+                        )
+                    )
+
+    # 来源 2：旧版 Cache 目录（保留兼容）
+    cache_base = Path(os.environ.get("LOCALAPPDATA", "")) / "claude-cli-nodejs" / "Cache"
+    if cache_base.exists():
+        for path in cache_base.iterdir():
+            if not path.is_dir():
+                continue
+            # 跳过已被来源 1 覆盖的项目目录
+            if projects_dir.exists() and any(projects_dir.iterdir()):
+                continue
+            sample = str(path)
+            matched, reason = path_match(sample, project_root)
+            if matched or include_unknown:
+                entries.append(
+                    SessionEntry(
+                        platform="claude-code",
+                        id=path.name,
+                        title=path.name,
+                        time=iso_mtime(path),
+                        matched_path=str(project_root.resolve()) if matched else "",
+                        match_reason=reason if matched else "缓存目录未命中项目路径，需用户确认。",
+                        preview_summary="来自旧版 Cache 目录，仅路径匹配。",
+                        source_location=str(path),
+                        status="matched" if matched else "needs_confirmation",
+                    )
                 )
-            )
     return entries
 
 
