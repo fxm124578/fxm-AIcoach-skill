@@ -14,6 +14,7 @@ import shutil
 import json
 import os
 import re
+import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,6 +45,20 @@ class SessionEntry:
     preview_summary: str
     source_location: str
     status: str
+
+
+@dataclass
+class TimelineEvent:
+    """A privacy-preserving index entry; full message text is never persisted."""
+
+    event_id: str
+    platform: str
+    session_id: str
+    timestamp: str
+    timestamp_quality: str
+    source_pointer: dict[str, Any]
+    preview: str
+    sequence: int
 
 
 def normalize_text(value: str) -> str:
@@ -123,6 +138,7 @@ def is_context_injection(text: str) -> bool:
     stripped = text.lstrip()
     return (
         stripped.startswith("<turn_aborted>")
+        or stripped.startswith("<skill>")
         or stripped.startswith("# AGENTS.md instructions for")
         or stripped.startswith("The following is the Codex agent history")
     )
@@ -394,11 +410,41 @@ def discover_claude_code(project_root: Path, include_unknown: bool = True) -> li
 
 
 def discover_opencode(project_root: Path, include_unknown: bool = True) -> list[SessionEntry]:
+    database = Path.home() / ".local" / "share" / "opencode" / "opencode.db"
+    entries: list[SessionEntry] = []
+    if database.exists():
+        try:
+            connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+            rows = connection.execute(
+                """SELECT s.id, s.title, s.time_updated, p.worktree
+                   FROM session s JOIN project p ON p.id = s.project_id"""
+            ).fetchall()
+            connection.close()
+            for session_id, title, updated, worktree in rows:
+                matched, reason = path_match(str(worktree), project_root)
+                if matched or include_unknown:
+                    entries.append(
+                        SessionEntry(
+                            platform="opencode",
+                            id=str(session_id),
+                            title=str(title) or str(session_id),
+                            time=epoch_millis_iso(updated),
+                            matched_path=str(project_root.resolve()) if matched else "",
+                            match_reason=reason if matched else "OpenCode 项目路径未命中，需用户确认。",
+                            preview_summary="OpenCode 文字记录仅在确认后读取。",
+                            source_location=str(database),
+                            status="matched" if matched else "needs_confirmation",
+                        )
+                    )
+        except (OSError, sqlite3.Error):
+            pass
+        if entries:
+            return entries
+
     base = Path(os.environ.get("APPDATA", "")) / "ai.opencode.desktop"
     if not base.exists():
         return []
 
-    entries: list[SessionEntry] = []
     for path in base.glob("opencode.workspace*.dat"):
         sample = read_text_sample(path, 20) + "\n" + str(path)
         matched, reason = path_match(sample, project_root)
@@ -417,6 +463,333 @@ def discover_opencode(project_root: Path, include_unknown: bool = True) -> list[
                 )
             )
     return entries
+
+
+def epoch_millis_iso(value: Any) -> str:
+    try:
+        return datetime.fromtimestamp(int(value) / 1000, timezone.utc).isoformat()
+    except (TypeError, ValueError, OSError):
+        return ""
+
+
+def is_real_user_message(text: str) -> bool:
+    stripped = text.strip()
+    if not stripped or stripped in {"$coach", "/coach", "coach"}:
+        return False
+    return not (
+        is_environment_context(stripped)
+        or is_context_injection(stripped)
+        or is_approval_review(stripped)
+    )
+
+
+def generic_content_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    pieces: list[str] = []
+    for item in content:
+        if isinstance(item, str):
+            pieces.append(item)
+        elif isinstance(item, dict) and item.get("type") in ("text", "input_text", "output_text"):
+            pieces.append(str(item.get("text", "")))
+    return "\n".join(piece for piece in pieces if piece)
+
+
+def privacy_preview(text: str) -> str:
+    """Keep a useful clue without storing an entire short user message."""
+    compact = " ".join(text.split())
+    if len(compact) <= 80:
+        return f"用户发言（{len(compact)} 字；完整正文仅按需读取）"
+    return f"{compact[:80]}…（共 {len(compact)} 字；完整正文仅按需读取）"
+
+
+def jsonl_events(path: Path, platform: str, session_id: str) -> list[tuple[TimelineEvent, str]]:
+    result: list[tuple[TimelineEvent, str]] = []
+    try:
+        with path.open("r", encoding="utf-8", errors="ignore") as handle:
+            for line_number, line in enumerate(handle, 1):
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if platform == "codex":
+                    role, text = message_text(record)
+                else:
+                    message = record.get("message", {})
+                    role = str(message.get("role", "")) if isinstance(message, dict) else ""
+                    text = generic_content_text(message.get("content", "")) if isinstance(message, dict) else ""
+                if role != "user" or not is_real_user_message(text):
+                    continue
+                timestamp = str(record.get("timestamp", ""))
+                quality = "exact" if timestamp else "fallback"
+                if not timestamp:
+                    timestamp = iso_mtime(path)
+                event = TimelineEvent(
+                    event_id="",
+                    platform=platform,
+                    session_id=session_id,
+                    timestamp=timestamp,
+                    timestamp_quality=quality,
+                    source_pointer={"kind": "jsonl", "path": str(path), "line": line_number},
+                    preview=privacy_preview(text),
+                    sequence=line_number,
+                )
+                result.append((event, text))
+    except OSError:
+        pass
+    return result
+
+
+def opencode_events(database: Path, session_id: str) -> list[tuple[TimelineEvent, str]]:
+    result: list[tuple[TimelineEvent, str]] = []
+    try:
+        connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+        rows = connection.execute(
+            "SELECT id, time_created, data FROM message WHERE session_id = ? ORDER BY time_created, id",
+            (session_id,),
+        ).fetchall()
+        for sequence, (message_id, created, data) in enumerate(rows, 1):
+            try:
+                message = json.loads(data)
+            except json.JSONDecodeError:
+                continue
+            if message.get("role") != "user":
+                continue
+            parts = connection.execute(
+                "SELECT data FROM part WHERE message_id = ? ORDER BY time_created, id", (message_id,)
+            ).fetchall()
+            text = "\n".join(
+                str(part.get("text", ""))
+                for (part_data,) in parts
+                for part in [json.loads(part_data)]
+                if part.get("type") == "text" and part.get("text")
+            )
+            if not is_real_user_message(text):
+                continue
+            event = TimelineEvent(
+                event_id="",
+                platform="opencode",
+                session_id=session_id,
+                timestamp=epoch_millis_iso(created),
+                timestamp_quality="exact" if created else "fallback",
+                source_pointer={"kind": "opencode-sqlite", "database": str(database), "message_id": message_id},
+                preview=privacy_preview(text),
+                sequence=sequence,
+            )
+            result.append((event, text))
+        connection.close()
+    except (OSError, sqlite3.Error, json.JSONDecodeError):
+        pass
+    return result
+
+
+def event_sort_key(event: TimelineEvent) -> tuple[datetime, str, str, int]:
+    try:
+        parsed = datetime.fromisoformat(event.timestamp.replace("Z", "+00:00"))
+    except ValueError:
+        parsed = datetime.min.replace(tzinfo=timezone.utc)
+    return parsed, event.platform, event.session_id, event.sequence
+
+
+def selected_session_entries(run_dir: Path, selections: list[str]) -> list[SessionEntry]:
+    manifest_path = run_dir / "session-manifest.json"
+    if not manifest_path.exists():
+        raise ValueError(f"找不到 run manifest：{manifest_path}")
+    entries = [SessionEntry(**item) for item in json.loads(manifest_path.read_text(encoding="utf-8"))]
+    requested = set(selections)
+    found = [entry for entry in entries if f"{entry.platform}:{entry.id}" in requested]
+    missing = requested - {f"{entry.platform}:{entry.id}" for entry in found}
+    if missing:
+        raise ValueError("session 不在此 run 的 manifest 中：" + ", ".join(sorted(missing)))
+    return found
+
+
+def write_timeline_markdown(events: list[TimelineEvent], path: Path) -> None:
+    lines = ["# 用户需求时间线", "", "仅保存短预览与来源定位；完整用户正文不落盘。", ""]
+    for event in events:
+        lines.extend(
+            [
+                f"## {event.event_id} · {event.timestamp}",
+                "",
+                f"- platform: `{event.platform}`",
+                f"- session: `{event.session_id}`",
+                f"- timestamp_quality: `{event.timestamp_quality}`",
+                f"- preview: {event.preview}",
+                f"- source_pointer: `{json.dumps(event.source_pointer, ensure_ascii=False)}`",
+                "",
+            ]
+        )
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_analysis_placeholders(run_dir: Path, plan_files: list[Path]) -> None:
+    source_lines = ["# 计划来源", ""]
+    if plan_files:
+        source_lines.extend([f"- `{path}`" for path in plan_files])
+    else:
+        source_lines.append("未指定计划文件；分析时以时间线中最早的明确规划用户发言为基线，并标注此限制。")
+    (run_dir / "plan-sources.md").write_text("\n".join(source_lines) + "\n", encoding="utf-8")
+    (run_dir / "development-phases.md").write_text(
+        "# 开发阶段\n\n按时间线批次归纳阶段；每个判断必须引用 event_id。\n", encoding="utf-8"
+    )
+    (run_dir / "plan-feedback-ledger.md").write_text(
+        "# 计划与反馈对照台账\n\n记录计划基线、后续反馈、影响、证据等级和 event_id。\n", encoding="utf-8"
+    )
+
+
+def prepare_timeline(project_root: Path, output_dir: Path, run_id: str, selections: list[str], plan_files: list[str]) -> int:
+    run_dir = output_dir / "runs" / run_id
+    entries = selected_session_entries(run_dir, selections)
+    extracted: list[tuple[TimelineEvent, str]] = []
+    for entry in entries:
+        location = Path(entry.source_location)
+        if entry.platform in ("codex", "claude-code"):
+            extracted.extend(jsonl_events(location, entry.platform, entry.id))
+        elif entry.platform == "opencode":
+            extracted.extend(opencode_events(location, entry.id))
+    extracted.sort(key=lambda item: event_sort_key(item[0]))
+    events: list[TimelineEvent] = []
+    for index, (event, _) in enumerate(extracted, 1):
+        event.event_id = f"event-{index:04d}"
+        events.append(event)
+    timeline_json = run_dir / "user-timeline.json"
+    timeline_md = run_dir / "user-timeline.md"
+    timeline_json.write_text(json.dumps([asdict(event) for event in events], ensure_ascii=False, indent=2), encoding="utf-8")
+    write_timeline_markdown(events, timeline_md)
+    resolved_plans = [Path(value).resolve() if Path(value).is_absolute() else (project_root / value).resolve() for value in plan_files]
+    write_analysis_placeholders(run_dir, resolved_plans)
+    run_json = run_dir / "run.json"
+    metadata = json.loads(run_json.read_text(encoding="utf-8"))
+    metadata.update(
+        {
+            "selected_sessions": selections,
+            "read_scope": "user_full_plus_key_ai",
+            "user_timeline_path": str(timeline_json),
+            "plan_sources_path": str(run_dir / "plan-sources.md"),
+            "development_phases_path": str(run_dir / "development-phases.md"),
+            "plan_feedback_ledger_path": str(run_dir / "plan-feedback-ledger.md"),
+        }
+    )
+    run_json.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Wrote {timeline_json}")
+    print(f"Prepared {len(events)} user events; complete-message text remains in original session storage.")
+    return 0
+
+
+def load_timeline_event(run_dir: Path, event_id: str) -> TimelineEvent:
+    events = json.loads((run_dir / "user-timeline.json").read_text(encoding="utf-8"))
+    for item in events:
+        if item.get("event_id") == event_id:
+            return TimelineEvent(**item)
+    raise ValueError(f"找不到 event：{event_id}")
+
+
+def event_text(event: TimelineEvent) -> str:
+    pointer = event.source_pointer
+    if pointer.get("kind") == "jsonl":
+        try:
+            line = Path(str(pointer["path"])).read_text(encoding="utf-8", errors="ignore").splitlines()[int(pointer["line"]) - 1]
+            record = json.loads(line)
+            if event.platform == "codex":
+                _, text = message_text(record)
+            else:
+                message = record.get("message", {})
+                text = generic_content_text(message.get("content", "")) if isinstance(message, dict) else ""
+            return text if is_real_user_message(text) else ""
+        except (OSError, IndexError, ValueError, json.JSONDecodeError):
+            return ""
+    if pointer.get("kind") == "opencode-sqlite":
+        try:
+            database = Path(str(pointer["database"]))
+            connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+            rows = connection.execute("SELECT data FROM part WHERE message_id = ? ORDER BY time_created, id", (pointer["message_id"],)).fetchall()
+            connection.close()
+            return "\n".join(
+                str(part.get("text", ""))
+                for (data,) in rows
+                for part in [json.loads(data)]
+                if part.get("type") == "text" and part.get("text")
+            )
+        except (OSError, sqlite3.Error, json.JSONDecodeError):
+            return ""
+    return ""
+
+
+def assistant_reply(event: TimelineEvent) -> str:
+    pointer = event.source_pointer
+    if pointer.get("kind") == "jsonl":
+        try:
+            lines = Path(str(pointer["path"])).read_text(encoding="utf-8", errors="ignore").splitlines()
+            for line in lines[int(pointer["line"]) :]:
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if event.platform == "codex":
+                    role, text = message_text(record)
+                else:
+                    message = record.get("message", {})
+                    role = str(message.get("role", "")) if isinstance(message, dict) else ""
+                    text = generic_content_text(message.get("content", "")) if isinstance(message, dict) else ""
+                if role == "assistant" and text:
+                    return text
+                if role == "user":
+                    break
+        except OSError:
+            return ""
+    elif pointer.get("kind") == "opencode-sqlite":
+        try:
+            database = Path(str(pointer["database"]))
+            connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+            current = connection.execute("SELECT time_created FROM message WHERE id = ?", (pointer["message_id"],)).fetchone()
+            if current:
+                rows = connection.execute(
+                    "SELECT id, data FROM message WHERE session_id = ? AND time_created >= ? ORDER BY time_created, id",
+                    (event.session_id, current[0]),
+                ).fetchall()
+                for message_id, data in rows:
+                    message = json.loads(data)
+                    if message.get("role") != "assistant":
+                        continue
+                    parts = connection.execute("SELECT data FROM part WHERE message_id = ? ORDER BY time_created, id", (message_id,)).fetchall()
+                    text = "\n".join(
+                        str(part.get("text", ""))
+                        for (part_data,) in parts
+                        for part in [json.loads(part_data)]
+                        if part.get("type") == "text" and part.get("text")
+                    )
+                    if text:
+                        connection.close()
+                        return text
+            connection.close()
+        except (OSError, sqlite3.Error, json.JSONDecodeError):
+            return ""
+    return ""
+
+
+def read_timeline_events(run_dir: Path, after_event: str | None, max_events: int, max_chars: int) -> int:
+    items = [TimelineEvent(**item) for item in json.loads((run_dir / "user-timeline.json").read_text(encoding="utf-8"))]
+    start = 0
+    if after_event:
+        for index, event in enumerate(items):
+            if event.event_id == after_event:
+                start = index + 1
+                break
+        else:
+            raise ValueError(f"找不到 event：{after_event}")
+    used = 0
+    for event in items[start : start + max_events]:
+        text = event_text(event)
+        remaining = max_chars - used
+        if remaining <= 0:
+            break
+        print(f"## {event.event_id} · {event.timestamp} · {event.platform}:{event.session_id}")
+        print(text[:remaining])
+        print()
+        used += len(text)
+    return 0
 
 
 def iso_mtime(path: Path) -> str:
@@ -483,7 +856,7 @@ def write_report_placeholder(path: Path, run_id: str, slug: str) -> None:
     if path.exists():
         return
     lines = [
-        "# AI 协作复盘报告",
+        "# 🧭 AI 协作复盘报告",
         "",
         f"- run_id: `{run_id}`",
         f"- project_slug: `{slug}`",
@@ -568,6 +941,28 @@ def main() -> int:
     parser.add_argument("--project-slug", help="Override the project slug used in run and report names.")
     parser.add_argument("--read-scope", default=DEFAULT_READ_SCOPE, help="Read scope stored in run.json.")
     parser.add_argument(
+        "--prepare-timeline",
+        action="store_true",
+        help="Build a privacy-preserving user-event index for confirmed sessions in an existing run.",
+    )
+    parser.add_argument(
+        "--selected-session",
+        action="append",
+        default=[],
+        help="Confirmed session in platform:session_id form. Repeat for every selected session.",
+    )
+    parser.add_argument(
+        "--plan-file",
+        action="append",
+        default=[],
+        help="Project plan file used as a comparison baseline. Repeat as needed.",
+    )
+    parser.add_argument("--read-events", action="store_true", help="Print full user text for a bounded timeline batch; do not persist it.")
+    parser.add_argument("--after-event", help="Start after this event id when using --read-events.")
+    parser.add_argument("--max-events", type=int, default=50, help="Maximum events printed by --read-events.")
+    parser.add_argument("--max-chars", type=int, default=24000, help="Maximum total characters printed by --read-events.")
+    parser.add_argument("--read-ai-response", help="Print the first textual AI reply after this timeline event; do not persist it.")
+    parser.add_argument(
         "--platform",
         action="append",
         choices=("codex", "claude-code", "opencode"),
@@ -585,6 +980,33 @@ def main() -> int:
     if not output_dir.is_absolute():
         output_dir = project_root / output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
+    if args.prepare_timeline or args.read_events or args.read_ai_response:
+        if not args.run_id:
+            parser.error("--run-id is required for timeline operations")
+        run_dir = output_dir / "runs" / args.run_id
+        if args.prepare_timeline:
+            if not args.selected_session:
+                parser.error("--selected-session is required with --prepare-timeline")
+            try:
+                return prepare_timeline(project_root, output_dir, args.run_id, args.selected_session, args.plan_file)
+            except ValueError as error:
+                parser.error(str(error))
+        if args.read_events:
+            try:
+                return read_timeline_events(run_dir, args.after_event, args.max_events, args.max_chars)
+            except (OSError, ValueError, json.JSONDecodeError) as error:
+                parser.error(str(error))
+        try:
+            event = load_timeline_event(run_dir, args.read_ai_response)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            parser.error(str(error))
+        text = assistant_reply(event)
+        if text:
+            print(f"## AI reply for {event.event_id} · {event.platform}:{event.session_id}")
+            print(text)
+        else:
+            print("No textual AI reply found for this event.")
+        return 0
     now = utc_now()
     slug = args.project_slug or project_slug(project_root)
     if args.run_id:

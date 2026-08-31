@@ -24,7 +24,7 @@ description: AI Collaboration Coach。用于在项目结束后按被复盘 sessi
 1. **发现候选 session**
    - 如果需要从本机记录中找相关会话，运行本 skill 的脚本：
      ```bash
-     python .agents/skills/coach/scripts/discover_sessions.py --project-root .
+     python <skill-dir>/scripts/discover_sessions.py --project-root .
      ```
    - 脚本默认归档到：
      - `.coach/runs/<YYMMDD>-<project-slug>-<NN>/session-manifest.json`
@@ -44,17 +44,27 @@ description: AI Collaboration Coach。用于在项目结束后按被复盘 sessi
    - 如果用户拒绝全文读取，继续基于片段复盘，但标注“弱证据”。
    - 读取多个 session 后，按消息或 turn 的真实时间顺序合并时间线；如果 session 之间交替更新，按交替后的全局顺序分析。缺少逐条时间戳时，使用 session 内 JSONL 行顺序、session 更新时间和用户上下文关系推断，并降低不确定因果的证据等级。
 
-3. **补充项目证据**
+3. **大项目时间线（多个 session）**
+   - 用户确认相关 session 后，默认读取全部真实用户发言、按需读取关键 AI 回复；不读代码 diff、工具调用或 AI 全文。
+   - 对已有 run 运行：
+     ```bash
+     python <skill-dir>/scripts/discover_sessions.py --project-root . --run-id <run-id> --prepare-timeline --selected-session codex:<id> --selected-session claude-code:<id>
+     ```
+   - 脚本只保存时间、短预览和来源定位；完整用户正文仅通过 `--read-events` 分批输出，避免写入 `.coach/` 或撑爆上下文。
+   - 按时间线归纳开发阶段，优先以用户指定的计划文件为基线；没有计划文件时，以最早明确规划的用户发言为基线，并标注限制。
+   - 只对计划、变更、验收和返工节点运行 `--read-ai-response <event-id>`，将 AI 的回复视为“理解与承诺”，以后续用户反馈判断实际结果。
+
+4. **补充项目证据**
    - 读取相关仓库文件、规划文档和最终交付结果。
    - Git 证据默认只读摘要：`status`、recent log、diff summary。
    - 不读取完整 diff，除非用户明确要求。
 
-4. **生成复盘报告**
+5. **生成复盘报告**
    - 使用 14 个模块作为检查清单。
    - 正文只写有证据的问题。
    - 未发现明显问题的模块列入“已检查未发现明显问题”。
 
-5. **提醒隐私**
+6. **提醒隐私**
    - 报告结尾提醒 `.coach/` 可能包含会话摘要或敏感信息，默认不建议提交到 Git。
 
 ## 复盘产物命名规则
@@ -73,6 +83,11 @@ description: AI Collaboration Coach。用于在项目结束后按被复盘 sessi
       run.json
       session-manifest.json
       session-manifest.md
+      user-timeline.json
+      user-timeline.md
+      plan-sources.md
+      development-phases.md
+      plan-feedback-ledger.md
       <project-slug>-report-<YYMMDD>-<NN>.md
 ```
 
@@ -156,36 +171,52 @@ description: AI Collaboration Coach。用于在项目结束后按被复盘 sessi
 
 ## 报告结构
 
-报告建议使用以下结构：
+报告必须使用以下结构与排版：
+
+- 一级标题使用 `# 🧭`；所有二级主模块使用一个语义明确的 Emoji，帮助用户快速扫读。
+- 报告开头用紧凑表格呈现 run、覆盖范围、读取范围和分析限制，不要堆叠元数据列表。
+- 证据仍使用短引和 `event_id` / session 定位；Emoji 仅改善层级，不替代证据等级。
 
 ```markdown
-# AI 协作复盘报告
+# 🧭 AI 协作复盘报告
 
-## Executive Summary
+| 项目 | 本次记录 |
+| --- | --- |
+| Run | `<run-id>` |
+| 覆盖范围 | 已确认 session 与事件数量 |
+| 读取范围 | 已读取内容与未读取内容 |
+| 分析限制 | 计划基线、缺失证据或正在进行的对话 |
+
+---
+
+## ✨ 执行摘要
 用 3-6 句话说明本次协作的主要问题、主要优势和下次最值得改进的点。
 
-## 关键发现
+## 🗺️ 开发阶段与需求变更
+按全局时间线说明阶段、计划基线与后续反馈。每条因果判断引用 event_id，并只在关键节点引用 AI 回复。
+
+## 🔎 关键发现
 只写有证据的问题。每条包含：结论、证据等级、短证据、影响、下次建议。
 
-## 协作评分
+## 📊 协作评分
 输出核心评分表，并使用评分锚点解释分数。
 
-## 相似项目思考框架
+## 🧠 相似项目思考框架
 用金字塔树状列表输出，适合转成思维导图。
 
-## AI 协作防护配置建议
+## 🛡️ AI 协作防护配置建议
 给出可复制到 AGENTS.md / CLAUDE.md / 项目规则文件的规则片段，语言跟随报告语言，并说明预防什么问题。
 
-## 可复用开局提示词
+## 🚀 可复用开局提示词
 给出用户下次启动相似项目时可直接发给 AI 的 prompt。
 
-## 候选协作规则
+## 📚 候选协作规则
 只列候选规则和证据，不自动写入长期文件。
 
-## 已检查未发现明显问题
+## ✅ 已检查未发现明显问题
 列出检查过但没有明显证据支持问题的模块。
 
-## 隐私与提交提醒
+## 🔒 隐私与提交提醒
 提醒 `.coach/` 可能包含会话摘要或敏感信息，默认不建议提交到 Git。
 ```
 
