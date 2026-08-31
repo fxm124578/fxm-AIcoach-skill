@@ -2,6 +2,8 @@
 
 > **AI has evolved to v4.5. Has your collaboration skill leveled up past 1.0?**
 
+> 🔄 **Current stable release: v2.0.0** — Coach can now review confirmed Codex, Claude Code, and OpenCode sessions on one real-world timeline. [See what changed in each release →](https://github.com/fxm124578/fxm-AIcoach-skill/releases)
+
 <div align="center">
 
 🕵️ **Let AI be YOUR coach for once** | 🔥 **Turn every round of AI rework into a smarter collaboration rule for the next project**
@@ -118,6 +120,18 @@ Coach does not load every session into one context window. It orders real user m
 - Timeline artifacts retain timestamps, short previews, and source pointers—not full conversation text.
 - Code diffs, tool calls, and full AI transcripts are excluded by default: this is a collaboration review, not a code audit.
 - If no project plan is supplied, the earliest explicit planning user message becomes the baseline and the report states that limitation.
+
+---
+
+## 🆕 What changed in v2.0.0
+
+Reviews used to feel like opening chats one by one. Now Coach first places confirmed sessions from the same project on one timeline, then follows how requirements changed and where rework began.
+
+- 🧭 **Cross-platform timeline**: review confirmed Codex, Claude Code, and OpenCode sessions together.
+- 🔒 **Less collected, better judgment**: timestamps, short previews, and source pointers are stored by default; you still decide whether to read full content.
+- 🧱 **Large projects in stages**: Coach summarizes phases first, then reads supporting evidence at planning, change, and acceptance checkpoints.
+
+Every batch has its full notes in [Releases](https://github.com/fxm124578/fxm-AIcoach-skill/releases). Each release branch is merged back into `main` afterward, so the Git history shows exactly how each capability arrived.
 
 ---
 
